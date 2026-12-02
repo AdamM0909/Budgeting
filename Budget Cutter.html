@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget Cutter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm money tool, newspaper-graphics clear, the finding up top
+   IDEA: a lab poster for your wallet: one big donut showing what stays and what gets cut
+   PICTURE: the donut, kept spending in blues/teals, every cut in magenta, savings in the middle
+   COLOUR and TYPE: oxford blue band, white panels, magenta for cuts; Red Hat Display + Text
+   LAYOUT: header band with key figures, donut + legend beside the expense table, 50/30/20 check below */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1d40);--ink:light-dark(#0b1f4b,#e8edf8);--mute:light-dark(#56627e,#9ba8c6);--line:light-dark(#dde3ef,#22335e);--band:#0b1f4b;--cut:#e0115f;--good:#0b8f6a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:22px;margin-bottom:12px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.top{background:var(--band);color:#fff}
+.top p{color:#c4cfe8;margin:8px 0 0;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:24px}
+.stat{background:#13295e;border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:700 clamp(22px,3vw,30px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.stat span{font-size:13px;color:#c4cfe8}
+.stat.hot b{color:#ff5c93}.stat.ok b{color:#5fe0b5}.stat.bad b{color:#ffb547}
+.inc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.inc label{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+.legend li{display:flex;align-items:center;gap:10px;font-size:15px}
+.legend i{width:14px;height:14px;border-radius:4px;flex:none}
+.legend em{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+.legend .c{color:var(--cut);font-weight:600}
+.seg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button.pri{background:var(--cut);color:#fff;border-color:var(--cut)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel);width:100%}
+.top input{width:160px;background:#fff;color:#0b1f4b;border:0}
+:focus-visible{outline:3px solid var(--cut);outline-offset:2px}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:600;padding:6px 6px}
+td{padding:6px;border-top:1px solid var(--line);vertical-align:middle}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cutall td:first-child input{text-decoration:line-through;color:var(--cut)}
+.amt{width:96px;text-align:right}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.rule{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 150px;gap:12px;align-items:center}
+.bar{position:relative;height:22px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar span{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.bar s{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink)}
+.row em{font-style:normal;font-size:14px;text-align:right;color:var(--mute);white-space:nowrap}
+.tips{margin:14px 0 0;padding-left:20px}.tips li{margin:4px 0}
+.del{border:0;background:none;color:var(--mute);min-height:36px;padding:0 8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);line-height:44px}.amt{width:100%;text-align:left}.row{grid-template-columns:80px minmax(0,1fr);}.row em{grid-column:1/-1;text-align:left}}
+@media(prefers-reduced-motion:no-preference){.bar span{transition:width .4s}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1 id="headline">Budget Cutter</h1>
+  <p>List what you spend each month, mark what should go, and the chart shows what stays and what you save.</p>
+  <div class="inc"><label for="income">Monthly income $</label><input id="income" type="number" min="0" step="10" inputmode="decimal"></div>
+  <div class="stats">
+    <div class="stat"><b id="sSpend">$0</b><span>Spending now</span></div>
+    <div class="stat hot"><b id="sCut">$0</b><span>Cut per month</span></div>
+    <div class="stat"><b id="sKeep">$0</b><span>Spending after cuts</span></div>
+    <div class="stat ok" id="leftBox"><b id="sLeft">$0</b><span>Left over each month</span></div>
+    <div class="stat"><b id="sYear">$0</b><span>Saved in a year from cuts</span></div>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section class="card">
+    <h2>Where the money goes</h2>
+    <div class="seg" role="group" aria-label="Chart view">
+      <button id="vAfter" class="on">Keep vs cut</button>
+      <button id="vIdeal">What it should look like</button>
+    </div>
+    <div class="fig"><svg id="pie" role="img" aria-label="Budget pie chart"></svg></div>
+    <ul class="legend" id="legend"></ul>
+    <p class="note" id="viewNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Expenses</h2>
+    <table class="stack" id="tbl">
+      <thead><tr><th>Expense</th><th>Category</th><th>Type</th><th style="text-align:right">Monthly</th><th style="text-align:right">Cut</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="tools">
+      <button id="add">Add expense</button>
+      <button id="suggest" class="pri">Suggest cuts</button>
+      <button id="clearCuts">Clear cuts</button>
+      <button id="undo">Undo</button>
+      <button id="sample">Load sample</button>
+      <button id="wipe">Start blank</button>
+    </div>
+    <p class="note">The rows loaded at start are sample numbers. Type "Cut" as a dollar amount, or tap "All" to drop the whole thing. Your list is remembered in this browser.</p>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>The 50/30/20 check</h2>
+    <p class="note" style="margin:0 0 14px">A common starting rule: about 50% of income on needs, 30% on wants, 20% saved. The black line is the target; the bar is you after cuts.</p>
+    <div class="rule" id="rule"></div>
+    <ul class="tips" id="tips"></ul>
+  </section>
+</div></main>
+
+<script>
+{
+const CATS=["Housing","Food","Transport","Bills","Phone & internet","Subscriptions","Fun","Shopping","Savings","Other"];
+const COL={"Housing":"#1f4fd6","Food":"#2ea8a1","Transport":"#f2a516","Bills":"#7a5cff","Phone & internet":"#3c8be8","Subscriptions":"#8fa3c7","Fun":"#0b8f6a","Shopping":"#c47b2b","Savings":"#5fb0e8","Other":"#5a6b8c"};
+const CUT="#e0115f";
+const SAMPLE={income:2400,items:[
+ {n:"Rent",c:"Housing",t:"Need",a:900,x:0},
+ {n:"Groceries",c:"Food",t:"Need",a:320,x:0},
+ {n:"Eating out",c:"Food",t:"Want",a:210,x:0},
+ {n:"Gas",c:"Transport",t:"Need",a:140,x:0},
+ {n:"Car insurance",c:"Transport",t:"Need",a:120,x:0},
+ {n:"Electric & water",c:"Bills",t:"Need",a:110,x:0},
+ {n:"Phone plan",c:"Phone & internet",t:"Need",a:65,x:0},
+ {n:"Streaming (3 services)",c:"Subscriptions",t:"Want",a:45,x:0},
+ {n:"Game passes",c:"Subscriptions",t:"Want",a:30,x:0},
+ {n:"Energy drinks & snacks",c:"Food",t:"Want",a:85,x:0},
+ {n:"Online shopping",c:"Shopping",t:"Want",a:150,x:0},
+ {n:"Hanging out",c:"Fun",t:"Want",a:100,x:0}
+]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>(v<0?"-":"")+"$"+Math.abs(Math.round(v)).toLocaleString();
+let S, hist=[], view="after";
+try{S=JSON.parse(localStorage.getItem("budgetCutter"))}catch(e){}
+if(!S||!Array.isArray(S.items))S=JSON.parse(JSON.stringify(SAMPLE));
+const save=()=>{try{localStorage.setItem("budgetCutter",JSON.stringify(S))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()};
+const num=v=>Math.max(0,parseFloat(v)||0);
+
+function totals(){
+  let spend=0,cut=0,need=0,want=0,sav=0;
+  for(const i of S.items){const a=num(i.a),x=Math.min(num(i.x),a),k=a-x;spend+=a;cut+=x;
+    if(i.c==="Savings")sav+=k;else if(i.t==="Need")need+=k;else want+=k;}
+  const inc=num(S.income),keep=spend-cut,left=inc-keep;
+  return{inc,spend,cut,keep,left,need,want,sav:sav+Math.max(0,left)};
+}
+
+function renderRows(){
+  $("rows").innerHTML=S.items.map((i,k)=>`<tr class="${num(i.x)>=num(i.a)&&num(i.a)>0?"cutall":""}">
+   <td><input data-k="${k}" data-f="n" value="${esc(i.n)}" aria-label="Expense name"></td>
+   <td><select data-k="${k}" data-f="c" aria-label="Category">${CATS.map(c=>`<option${c===i.c?" selected":""}>${esc(c)}</option>`).join("")}</select></td>
+   <td><select data-k="${k}" data-f="t" aria-label="Need or want">${["Need","Want"].map(t=>`<option${t===i.t?" selected":""}>${t}</option>`).join("")}</select></td>
+   <td class="n"><input class="amt" type="number" min="0" step="1" inputmode="decimal" data-k="${k}" data-f="a" value="${esc(i.a)}" aria-label="Monthly amount"></td>
+   <td class="n"><input class="amt" type="number" min="0" step="1" inputmode="decimal" data-k="${k}" data-f="x" value="${num(i.x)?esc(i.x):""}" placeholder="0" aria-label="Amount to cut"> <button class="sm" data-all="${k}">All</button></td>
+   <td><button class="del" data-del="${k}" aria-label="Remove ${esc(i.n)}">✕</button></td></tr>`).join("")||`<tr><td colspan="6" class="note">No expenses yet. Tap "Add expense" to start.</td></tr>`;
+}
+
+function slices(){
+  const T=totals();
+  if(view==="ideal"){
+    const inc=T.inc||T.spend;
+    return{list:[{l:"Needs (50%)",v:inc*.5,c:"#1f4fd6"},{l:"Wants (30%)",v:inc*.3,c:"#2ea8a1"},{l:"Savings (20%)",v:inc*.2,c:"#f2a516"}],center:money(inc*.2),sub:"should be saved"};
+  }
+  const by={},cuts=[];
+  for(const i of S.items){const a=num(i.a),x=Math.min(num(i.x),a);if(a-x>0)by[i.c]=(by[i.c]||0)+a-x;if(x>0)cuts.push({l:"Cut: "+i.n,v:x,c:CUT,cut:1});}
+  const list=CATS.filter(c=>by[c]).map(c=>({l:c,v:by[c],c:COL[c]})).concat(cuts);
+  return{list,center:money(T.cut),sub:"cut each month"};
+}
+
+function arc(cx,cy,R,r,a0,a1){
+  const p=(rad,a)=>[cx+rad*Math.sin(a),cy-rad*Math.cos(a)],L=a1-a0>Math.PI?1:0;
+  const[a,b]=p(R,a0),[c,d]=p(R,a1),[e,f]=p(r,a1),[g,h]=p(r,a0);
+  return`M${a} ${b}A${R} ${R} 0 ${L} 1 ${c} ${d}L${e} ${f}A${r} ${r} 0 ${L} 0 ${g} ${h}Z`;
+}
+
+const svg=$("pie");
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const {list,center,sub}=slices(),tot=list.reduce((s,x)=>s+x.v,0);
+  const cx=W/2,cy=H/2,R=Math.min(W,H)/2-10,r=R*.58;
+  let a=0,out="";
+  if(!tot){svg.innerHTML=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="var(--line)" stroke-width="${R-r}"/><text x="${cx}" y="${cy+5}" text-anchor="middle" fill="var(--mute)" font-size="15">Add expenses to see the chart</text>`;return;}
+  for(const s of list){const f=Math.min(s.v/tot,.99999),b=a+f*Math.PI*2;
+    out+=`<path d="${arc(cx,cy,R,r,a,b)}" fill="${s.c}" stroke="var(--panel)" stroke-width="2"><title>${esc(s.l)}: ${money(s.v)} (${Math.round(s.v/tot*100)}%)</title></path>`;
+    const m=(a+b)/2;if(f>.06&&W>320){const tx=cx+(R+r)/2*Math.sin(m),ty=cy-(R+r)/2*Math.cos(m);out+=`<text x="${tx}" y="${ty+5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">${Math.round(f*100)}%</text>`}
+    a=b;}
+  const fs=Math.max(22,Math.min(40,r*.42));
+  out+=`<text x="${cx}" y="${cy+fs*.2}" text-anchor="middle" font-family="Red Hat Display" font-weight="700" font-size="${fs}" fill="${view==="ideal"?"var(--ink)":CUT}">${esc(center)}</text><text x="${cx}" y="${cy+fs*.2+22}" text-anchor="middle" font-size="14" fill="var(--mute)">${esc(sub)}</text>`;
+  svg.innerHTML=out;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function renderSide(){
+  const T=totals(),{list}=slices(),tot=list.reduce((s,x)=>s+x.v,0)||1;
+  $("legend").innerHTML=list.map(s=>`<li class="${s.cut?"c":""}"><i style="background:${s.c}"></i>${esc(s.l)}<em>${money(s.v)} · ${Math.round(s.v/tot*100)}%</em></li>`).join("");
+  $("viewNote").textContent=view==="ideal"?"Target split of your income using the 50/30/20 rule. Compare it with the check below.":"Blue and teal slices are what stays in your budget. Magenta slices are the cuts.";
+  $("sSpend").textContent=money(T.spend);$("sCut").textContent=money(T.cut);$("sKeep").textContent=money(T.keep);
+  $("sLeft").textContent=money(T.left);$("sYear").textContent=money(T.cut*12);
+  $("leftBox").className="stat "+(T.left<0?"bad":"ok");
+  $("headline").textContent=T.cut>0?`Cutting ${money(T.cut)} a month saves ${money(T.cut*12)} a year`:(T.left<0?`You're ${money(-T.left)} over each month`:"Budget Cutter");
+  const inc=T.inc||1,rows=[["Needs",T.need,.5,"#1f4fd6"],["Wants",T.want,.3,"#2ea8a1"],["Savings",T.sav,.2,"#f2a516"]];
+  $("rule").innerHTML=rows.map(([l,v,t,c])=>{const p=v/inc;return`<div class="row"><b>${l}</b><div class="bar"><span style="width:${Math.min(100,p*100)}%;background:${c}"></span><s style="left:${t*100}%"></s></div><em>${money(v)} · ${Math.round(p*100)}% (goal ${t*100}%)</em></div>`}).join("");
+  const tips=[];
+  if(!T.inc)tips.push("Enter your monthly income at the top to get the check working.");
+  if(T.left<0)tips.push(`You spend ${money(-T.left)} more than you make. Start with the wants list.`);
+  if(T.want/inc>.3)tips.push(`Wants are ${money(T.want-inc*.3)} over the 30% line. "Suggest cuts" trims the biggest wants first.`);
+  if(T.need/inc>.5)tips.push("Needs are over 50%. That usually means rent or a car payment is big for the income; those are harder to cut fast.");
+  if(T.sav/inc>=.2&&T.inc)tips.push("You hit the 20% savings goal. Nice.");
+  $("tips").innerHTML=tips.map(t=>`<li>${esc(t)}</li>`).join("");
+}
+
+function all(){renderRows();renderSide();draw();save();}
+function soft(){renderSide();draw();save();}
+
+$("income").value=S.income;
+$("income").addEventListener("input",e=>{S.income=num(e.target.value);soft()});
+$("income").addEventListener("focus",snap);
+$("rows").addEventListener("focus",e=>{if(e.target.dataset.f)snap()},true);
+$("rows").addEventListener("input",e=>{const k=e.target.dataset.k,f=e.target.dataset.f;if(k==null)return;
+  S.items[k][f]=(f==="a"||f==="x")?e.target.value:e.target.value;
+  if(f==="x"&&num(e.target.value)>num(S.items[k].a)){S.items[k].x=S.items[k].a;}
+  e.target.closest("tr").className=num(S.items[k].x)>=num(S.items[k].a)&&num(S.items[k].a)>0?"cutall":"";
+  soft();});
+$("rows").addEventListener("change",e=>{if(e.target.tagName==="SELECT")soft()});
+$("rows").addEventListener("click",e=>{const d=e.target.dataset;
+  if(d.del!=null){snap();S.items.splice(+d.del,1);all();}
+  if(d.all!=null){snap();const i=S.items[+d.all];i.x=num(i.x)>=num(i.a)?0:i.a;all();}});
+$("add").onclick=()=>{snap();S.items.push({n:"New expense",c:"Other",t:"Want",a:0,x:0});all();const ins=$("rows").querySelectorAll('input[data-f="n"]');const last=ins[ins.length-1];if(last){last.focus();last.select();}};
+$("suggest").onclick=()=>{snap();const T=totals(),inc=T.inc;
+  let need=Math.max(inc?T.want-inc*.3:0,-T.left,0);
+  if(!need&&inc&&T.sav<inc*.2)need=inc*.2-T.sav;
+  const wants=S.items.filter(i=>i.t==="Want"&&i.c!=="Savings").sort((a,b)=>(num(b.a)-num(b.x))-(num(a.a)-num(a.x)));
+  for(const i of wants){if(need<=0)break;const room=num(i.a)-num(i.x);const take=Math.min(room,Math.ceil(Math.max(need,room*.25)/5)*5,room);i.x=num(i.x)+take;need-=take;}
+  all();};
+$("clearCuts").onclick=()=>{snap();S.items.forEach(i=>i.x=0);all();};
+$("undo").onclick=()=>{if(!hist.length)return;S=JSON.parse(hist.pop());$("income").value=S.income;all();};
+$("sample").onclick=()=>{snap();S=JSON.parse(JSON.stringify(SAMPLE));$("income").value=S.income;all();};
+$("wipe").onclick=()=>{snap();S={income:S.income,items:[]};all();};
+for(const [id,v] of [["vAfter","after"],["vIdeal","ideal"]])$(id).onclick=()=>{view=v;$("vAfter").classList.toggle("on",v==="after");$("vIdeal").classList.toggle("on",v==="ideal");soft();};
+all();
+}
+</script>
+</body>
+</html>
